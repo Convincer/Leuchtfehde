@@ -1,0 +1,11 @@
+set(root "${CMAKE_CURRENT_LIST_DIR}/..")
+file(GLOB_RECURSE sources RELATIVE "${root}" "${root}/src/*.c" "${root}/src/*.h"
+     "${root}/tests/*.c" "${root}/tests/*.h")
+foreach(path IN LISTS sources)
+    if(NOT path MATCHES "^src/platform/sdl3/")
+        file(STRINGS "${root}/${path}" includes REGEX "^[ \t]*#[ \t]*include.*[Ss][Dd][Ll]")
+        if(includes)
+            message(FATAL_ERROR "SDL dependency outside backend in ${path}: ${includes}")
+        endif()
+    endif()
+endforeach()

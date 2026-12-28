@@ -1,0 +1,251 @@
+#include "platform/board_screen.h"
+#include "core/app.h"
+#include <proto/exec.h>
+#include <proto/dos.h>
+#include <proto/intuition.h>
+#include <proto/graphics.h>
+#include <graphics/text.h>
+#include <intuition/screens.h>
+
+static BoardScreen screen;
+static struct Window *window;
+#ifdef __amigaos4__
+#define CurrentDir SetCurrentDir
+static const char stack[] __attribute__((used)) = "$STACK:131072";
+#else
+unsigned long __stack = 131072;
+static struct Library *cybergraphics;
+#endif
+
+bool SDL_CreateDirectory(const char *path)
+{
+    BPTR dir = Lock((STRPTR)path, ACCESS_READ);
+    if (!dir)
+        dir = CreateDir((STRPTR)path);
+    if (!dir)
+        return false;
+    UnLock(dir);
+    return true;
+}
+
+static uint64_t ticks(void *ctx)
+{
+    (void)ctx;
+    struct DateStamp t;
+    DateStamp(&t);
+    return (((uint64_t)t.ds_Days * 1440 + t.ds_Minute) * 60 * TICKS_PER_SECOND + t.ds_Tick) *
+           (1000000000UL / TICKS_PER_SECOND);
+}
+
+static void message(void *ctx, const char *msg)
+{
+    (void)ctx;
+    (void)msg;
+}
+
+static bool poll_event(void *ctx, LfEvent *event)
+{
+    (void)ctx;
+    struct IntuiMessage *message_data;
+    while ((message_data = (struct IntuiMessage *)GetMsg(window->UserPort))) {
+        ULONG type = message_data->Class;
+        UWORD key = message_data->Code;
+        int x = message_data->MouseX - window->BorderLeft,
+            y = message_data->MouseY - window->BorderTop;
+        ReplyMsg((struct Message *)message_data);
+        switch (type) {
+        case IDCMP_CLOSEWINDOW:
+            event->type = LF_QUIT;
+            return true;
+        case IDCMP_ACTIVEWINDOW:
+        case IDCMP_INACTIVEWINDOW:
+            *event = (LfEvent){LF_FOCUS, .enabled = type == IDCMP_ACTIVEWINDOW};
+            return true;
+        case IDCMP_MOUSEMOVE:
+        case IDCMP_MOUSEBUTTONS:
+            if (type == IDCMP_MOUSEBUTTONS && key != SELECTDOWN && key != SELECTUP)
+                continue;
+            *event = (LfEvent){type == IDCMP_MOUSEMOVE ? LF_POINTER_MOVE
+                               : key == SELECTDOWN     ? LF_POINTER_DOWN
+                                                       : LF_POINTER_UP,
+                               .point = {x, y}};
+            return true;
+        case IDCMP_RAWKEY:
+            switch (key) {
+            case 0x45:
+                event->type = LF_QUIT;
+                break;
+            case 0x40:
+                event->type = LF_PAUSE_KEY;
+                break;
+            case 0x13:
+                event->type = LF_RESTART_KEY;
+                break;
+            case 0x35:
+                event->type = LF_BONUS_KEY;
+                break;
+            case 0x37:
+                event->type = LF_MODE_KEY;
+                break;
+            case 0x4e:
+                event->type = LF_NEXT_KEY;
+                break;
+            case 0x4f:
+                event->type = LF_PREVIOUS_KEY;
+                break;
+            case 0x5e:
+            case 0x0c:
+                event->type = LF_FASTER_KEY;
+                break;
+            case 0x4a:
+            case 0x0b:
+                event->type = LF_SLOWER_KEY;
+                break;
+            default:
+                continue;
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+static void present(int width, int height)
+{
+#ifdef __amigaos4__
+    WritePixelArray((UBYTE *)pixels, 0, 0, width * 4, PIXF_A8R8G8B8, window->RPort,
+                    window->BorderLeft, window->BorderTop, width, height);
+#else
+    /* cybergraphics.library WritePixelArray, RECTFMT_ARGB. */
+    register struct Library *base __asm("a6") = cybergraphics;
+    register void *src __asm("a0") = pixels;
+    register struct RastPort *dst __asm("a1") = window->RPort;
+    register ULONG sx __asm("d0") = 0, sy __asm("d1") = 0, stride __asm("d2") = width * 4;
+    register ULONG x __asm("d3") = window->BorderLeft, y __asm("d4") = window->BorderTop;
+    register ULONG w __asm("d5") = width, h __asm("d6") = height, fmt __asm("d7") = 2;
+    __asm volatile("jsr a6@(-126:W)"
+                   : "+r"(sx), "+r"(sy), "+r"(src), "+r"(dst)
+                   : "r"(base), "r"(stride), "r"(x), "r"(y), "r"(w), "r"(h), "r"(fmt)
+                   : "cc", "memory", "fp0", "fp1");
+#endif
+}
+
+static bool load_font(void)
+{
+    struct TextAttr attr = {(STRPTR) "topaz.font", 8, FS_NORMAL, FPF_ROMFONT};
+    struct TextFont *font = OpenFont(&attr);
+    if (!font)
+        return false;
+    for (unsigned c = 32; c <= 255; c++) {
+        unsigned i = (c >= font->tf_LoChar && c <= font->tf_HiChar ? c : '?') - font->tf_LoChar;
+        ULONG loc = ((ULONG *)font->tf_CharLoc)[i];
+        for (int y = 0; y < 8; y++) {
+            UBYTE *row = (UBYTE *)font->tf_CharData + y * font->tf_Modulo;
+            for (unsigned x = 0; x < 8 && x < (loc & 65535); x++) {
+                unsigned bit = (loc >> 16) + x;
+                if (row[bit / 8] & (128 >> (bit % 8)))
+                    glyphs[c][y] |= 128 >> x;
+            }
+        }
+    }
+    CloseFont(font);
+    return true;
+}
+
+static const char *run_game(void)
+{
+    struct Screen *workbench = LockPubScreen(NULL);
+    if (!workbench)
+        return "Cannot lock Workbench";
+    int height = SDL_min(720, workbench->Height - workbench->BarHeight - 48);
+    int width = SDL_min(540, height * 3 / 4);
+    if (GetBitMapAttr(workbench->RastPort.BitMap, BMA_DEPTH) >= 15 && height >= 360 &&
+        width + 20 <= workbench->Width)
+        window = OpenWindowTags(NULL, WA_PubScreen, (ULONG)workbench, WA_Title,
+                                (ULONG) "Leuchtfehde", WA_Left, (workbench->Width - width) / 2,
+                                WA_Top, workbench->BarHeight + 2, WA_InnerWidth, width,
+                                WA_InnerHeight, height, WA_Flags,
+                                WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFLG_CLOSEGADGET | WFLG_ACTIVATE |
+                                    WFLG_REPORTMOUSE | WFLG_SMART_REFRESH | WFLG_RMBTRAP,
+                                WA_IDCMP,
+                                IDCMP_CLOSEWINDOW | IDCMP_ACTIVEWINDOW | IDCMP_INACTIVEWINDOW |
+                                    IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_RAWKEY,
+                                TAG_DONE);
+    UnlockPubScreen(NULL, workbench);
+    if (!window)
+        return "Need a high colour RTG Workbench (640x480 or larger)";
+    pixels = malloc(width * height * 4);
+    if (!pixels || !load_font())
+        return "Cannot allocate display or open Topaz 8";
+    size_t asset_size;
+    screen.bytes = SDL_LoadFile("assets/leuchtfehde.lfa", &asset_size);
+    if (!screen.bytes ||
+        !lf_assets_open(&screen.assets, screen.bytes, asset_size, screen.index, 716))
+        return "Cannot read assets/leuchtfehde.lfa";
+    screen.persistent = true;
+    if (!board_finish(&screen))
+        return "Cannot open local profile or levels";
+    sound_open(&screen.sound);
+    LfPlatform platform = {NULL, ticks, poll_event, message};
+    LfApp app;
+    lf_start(&app, &platform);
+    app.width = width;
+    app.height = height;
+    app.focused = (window->Flags & WFLG_WINDOWACTIVE) != 0;
+    app.context = &screen;
+    app.input = board_input;
+    while (app.running) {
+        lf_frame(&app, &platform);
+        if (!app.running)
+            break;
+        if (!board_step(&screen, app.active_ns))
+            return "Invalid order";
+        sound_update(&screen.sound, screen.menu.sound, screen.game.speed, screen.game.state,
+                     app.focused);
+        board_save(&screen);
+        if (!board_render(&screen, width, height))
+            return "Cannot render board";
+        present(width, height);
+        if (!app.focused)
+            WaitPort(window->UserPort);
+        else
+            WaitTOF();
+    }
+    board_save(&screen);
+    return NULL;
+}
+
+int main(void)
+{
+    BPTR dir = Lock((STRPTR) "PROGDIR:", ACCESS_READ);
+    BPTR old = dir ? CurrentDir(dir) : 0;
+    const char *error = NULL;
+#ifndef __amigaos4__
+    cybergraphics = OpenLibrary((STRPTR) "cybergraphics.library", 40);
+    if (!cybergraphics)
+        error = "Need cybergraphics.library V40 (RTG)";
+#endif
+    if (!error)
+        error = run_game();
+    sound_close(&screen.sound);
+    if (window)
+        CloseWindow(window);
+    free(pixels);
+    free(screen.bytes);
+#ifndef __amigaos4__
+    if (cybergraphics)
+        CloseLibrary(cybergraphics);
+#endif
+    if (dir) {
+        CurrentDir(old);
+        UnLock(dir);
+    }
+    if (error) {
+        struct EasyStruct dialog = {.es_StructSize = sizeof dialog,
+                                    .es_Title = (STRPTR) "Leuchtfehde",
+                                    .es_TextFormat = (STRPTR)error,
+                                    .es_GadgetFormat = (STRPTR) "OK"};
+        EasyRequestArgs(NULL, &dialog, NULL, NULL);
+    }
+    return error ? 10 : 0;
+}

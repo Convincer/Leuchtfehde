@@ -1,0 +1,53 @@
+name: Clean Leuchtfehde artifacts
+
+on:
+  workflow_run:
+    workflows: [Build Leuchtfehde]
+    types: [completed]
+
+permissions:
+  actions: write
+
+concurrency: leuchtfehde-cleanup
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const actions = github.rest.actions
+            const repo = context.repo
+            const workflow = context.payload.workflow_run.workflow_id
+            const names = ['Leuchtfehde-Windows', 'Leuchtfehde-Linux', 'Leuchtfehde-macOS']
+            const artifacts = await github.paginate(actions.listArtifactsForRepo, {
+              ...repo, per_page: 100
+            })
+            const runs = new Map()
+            for (const artifact of artifacts) {
+              const id = artifact.workflow_run?.id
+              if (!id || artifact.expired || !names.includes(artifact.name)) continue
+              if (!runs.has(id)) runs.set(id, [])
+              runs.get(id).push(artifact)
+            }
+
+            // Ignore active runs and artifacts belonging to other workflows.
+            const completed = []
+            for (const [id, files] of runs) {
+              const {data: run} = await actions.getWorkflowRun({...repo, run_id: id})
+              if (run.workflow_id !== workflow || run.status !== 'completed') continue
+              completed.push({run, files})
+            }
+            completed.sort((a, b) => b.run.run_number - a.run.run_number)
+            const keep = completed.find(({run, files}) =>
+              run.conclusion === 'success' && names.every(name => files.some(f => f.name === name))
+            )
+            for (const entry of completed) {
+              if (entry === keep) continue
+              if (!keep && entry.run.conclusion === 'success') continue
+              for (const file of entry.files) {
+                core.info(`Deleting ${file.name} from run ${entry.run.run_number}`)
+                await actions.deleteArtifact({...repo, artifact_id: file.id})
+              }
+            }

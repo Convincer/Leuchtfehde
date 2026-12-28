@@ -1,0 +1,99 @@
+name: Build Leuchtfehde
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: leuchtfehde-desktop
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check game data
+        run: |
+          for file in assets/{leuchtfehde.lfa,pulse.wav,gain.wav,loss.wav,victory.wav,defeat.wav,click.wav}; do
+            test -s "$file" || { echo "::error::Missing $file"; exit 1; }
+          done
+
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows'
+        with:
+          msystem: UCRT64
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-freetype
+            mingw-w64-ucrt-x86_64-sdl3
+      - if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          set -eo pipefail
+          echo "$(cygpath -w /ucrt64/bin)" >> "$GITHUB_PATH"
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfreetype-dev fonts-dejavu-core ninja-build patchelf
+      - uses: libsdl-org/setup-sdl@main
+        if: runner.os == 'Linux'
+        with:
+          version: 3.2.10
+          install-linux-dependencies: true
+      - if: runner.os == 'macOS'
+        run: brew install sdl3 freetype ninja
+
+      - name: Build and test
+        env:
+          SDL_VIDEO_DRIVER: dummy
+        run: |
+          dir="build/work/$RUNNER_OS"
+          cmake -S src -B "$dir" -G Ninja -DLF_BUILD_SDL3=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS_RELEASE=-O2
+          cmake --build "$dir" --parallel
+          python tools/runtime_assets.py "$dir/assets"
+          (cd "$dir" && SDL_AUDIO_DRIVER=dummy ./lf_ui_walk --startup)
+          ctest --test-dir "$dir" --output-on-failure --no-tests=error
+
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          set -e
+          python tools/package_windows.py
+          mkdir out
+          cp build/dist/Windows/*.zip out/
+      - name: Package Linux and macOS
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p out Leuchtfehde/local
+          cp "build/work/$RUNNER_OS/Leuchtfehde" Leuchtfehde/
+          python3 tools/runtime_assets.py Leuchtfehde/assets
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            exe=Leuchtfehde/Leuchtfehde
+            sdl=$(ldd "$exe" | awk '/libSDL3.so.0 =>/ {print $3}')
+            cp -L "$sdl" Leuchtfehde/libSDL3.so.0
+            patchelf --set-rpath '$ORIGIN' "$exe"
+          fi
+          tar -czf "out/Leuchtfehde-$RUNNER_OS-$RUNNER_ARCH.tar.gz" Leuchtfehde
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Leuchtfehde-${{ runner.os }}
+          path: out/
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
