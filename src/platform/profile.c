@@ -1,4 +1,5 @@
 #include "platform/board_screen.h"
+#include "platform/debug.h"
 #include <string.h>
 #include <time.h>
 
@@ -49,7 +50,7 @@ void board_save(BoardScreen *screen)
         return;
     if (!SDL_SaveFile(PROFILE ".tmp", data, sizeof data) ||
         !SDL_RenamePath(PROFILE ".tmp", PROFILE)) {
-        fprintf(stderr, "Cannot save profile: %s\n", SDL_GetError());
+        LF_DEBUG_LOG("Cannot save profile: %s\n", SDL_GetError());
         screen->saved = false;
         return;
     }
@@ -92,7 +93,7 @@ static bool restore_profile(BoardScreen *screen)
             screen->saved = true;
             return true;
         }
-        fprintf(stderr, "Invalid profile, moving to " PROFILE ".bad\n");
+        LF_DEBUG_LOG("Invalid profile, moving to " PROFILE ".bad\n");
         if (!SDL_RenamePath(PROFILE, PROFILE ".bad"))
             return false;
         progress = lf_new_progress((uint32_t)time(NULL));

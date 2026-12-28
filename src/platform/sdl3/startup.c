@@ -1,4 +1,5 @@
 #include "artwork.h"
+#include "platform/debug.h"
 #include <math.h>
 
 typedef struct {
@@ -30,7 +31,7 @@ static int SDLCALL load_assets(void *context)
         goto failed;
     }
     if (load->audio && !sound_open(&screen->sound))
-        fprintf(stderr, "Audio unavailable: %s\n", SDL_GetError());
+        LF_DEBUG_LOG("Audio unavailable: %s\n", SDL_GetError());
     SDL_SetAtomicInt(&load->progress, 90);
     return 0;
 failed:

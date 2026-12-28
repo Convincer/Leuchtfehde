@@ -5,13 +5,18 @@ a C17 compiler, SDL3 (shared, 3.2 or newer) and FreeType installed.
 Use a fresh build directory after moving the CMake project to `src`.
 
 ```sh
-cmake -S src -B build/desktop -DLF_BUILD_SDL3=ON
+cmake -S src -B build/desktop -DLF_BUILD_SDL3=ON -DCMAKE_BUILD_TYPE=Release
 cmake --build build/desktop
 ctest --test-dir build/desktop --output-on-failure
 ```
 
 For core tests without SDL3 or FreeType, omit `-DLF_BUILD_SDL3=ON` and
 use a separate directory such as `build/core`.
+
+Game console diagnostics are enabled only with `-DCMAKE_BUILD_TYPE=Debug`.
+Windows Debug builds open a console; other configurations use the GUI subsystem.
+For multi-configuration generators, select `--config Debug` or `--config Release`
+when building (and `-C Debug` or `-C Release` when running CTest).
 
 ## GitHub Actions
 
@@ -50,6 +55,10 @@ OS3 targets 68020 or newer with cybergraphics.library V40 (CyberGraphX
 or Picasso96 compatibility). OS4 uses graphics.library WritePixelArray.
 Audio is optional and uses ahi.device V4, unit 0. Keep the assets drawer
 beside the tool. Saves, sound and language choices go into local/.
+
+AmigaOS 3 and 4 builds disable console diagnostics by default. Add `DEBUG=1`
+to the `make` command to enable them and retain debug symbols. Launch these
+debug builds from a Shell to read their diagnostics.
 
 The Amiga renderer uses Topaz 8, simplified orbs, numeric strength, shields,
 flight markers and the game backgrounds at 192 x 256. The bonus symbols

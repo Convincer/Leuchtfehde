@@ -1,5 +1,6 @@
 #include "screen.h"
 #include "core/app.h"
+#include "platform/debug.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <stdio.h>
@@ -35,7 +36,8 @@ static uint64_t ticks(void *ctx)
 static void log_message(void *ctx, const char *message)
 {
     (void)ctx;
-    fprintf(stderr, "%s\n", message);
+    (void)message;
+    LF_DEBUG_LOG("%s\n", message);
 }
 
 static bool poll_event(void *ctx, LfEvent *out)
@@ -192,7 +194,7 @@ int main(int argc, char **argv)
 {
 #ifdef _WIN32
     if (!package_directory()) {
-        fprintf(stderr, "Cannot access application directory\n");
+        LF_DEBUG_LOG("Cannot access application directory\n");
         return 1;
     }
 #endif
@@ -211,7 +213,7 @@ int main(int argc, char **argv)
                                      &renderer))
         goto error;
 
-    fprintf(stderr, "Video driver: %s\n", SDL_GetCurrentVideoDriver());
+    LF_DEBUG_LOG("Video driver: %s\n", SDL_GetCurrentVideoDriver());
     bool quit = false;
     if (!board_open(&screen, renderer, argc == 1, !capture_frames && !smoke, &quit)) {
         if (!quit)
@@ -222,7 +224,7 @@ int main(int argc, char **argv)
     sound_update(&screen.sound, screen.menu.sound, screen.game.speed, screen.game.state, false);
     lf_start(&app, &platform);
     if (replay && !tape_file(&screen.tape, false)) {
-        fprintf(stderr, "Cannot read local/replay.txt\n");
+        LF_DEBUG_LOG("Cannot read local/replay.txt\n");
         goto done;
     }
     app.context = &screen;
@@ -239,7 +241,7 @@ int main(int argc, char **argv)
             break;
         }
         if (!board_step(&screen, app.active_ns)) {
-            fprintf(stderr, "Invalid replay order\n");
+            LF_DEBUG_LOG("Invalid replay order\n");
             goto done;
         }
         sound_update(&screen.sound, screen.menu.sound, screen.game.speed, screen.game.state,
@@ -248,7 +250,7 @@ int main(int argc, char **argv)
         if (screen.game.state != LF_ENDED)
             reported = false;
         if (!reported && screen.game.state == LF_ENDED) {
-            fprintf(stderr, "%s at tick %llu\n", screen.game.won ? "Victory" : "Defeat",
+            LF_DEBUG_LOG("%s at tick %llu\n", screen.game.won ? "Victory" : "Defeat",
                     (unsigned long long)screen.game.result_tick);
             reported = true;
         }
@@ -267,7 +269,7 @@ int main(int argc, char **argv)
         }
         if (smoke) {
             if (app.wall_ns > UINT64_C(10000000000)) {
-                fprintf(stderr, "Smoke timeout at step %d\n", step);
+                LF_DEBUG_LOG("Smoke timeout at step %d\n", step);
                 goto done;
             }
             if (!smoke_step(window, &app, &step))
@@ -276,14 +278,14 @@ int main(int argc, char **argv)
         SDL_Delay(16);
     }
     if (record && !tape_file(&screen.tape, true)) {
-        fprintf(stderr, "Cannot save local/replay.txt\n");
+        LF_DEBUG_LOG("Cannot save local/replay.txt\n");
         goto done;
     }
     result = smoke && step < 4;
     goto done;
 
 error:
-    fprintf(stderr, "SDL error: %s\n", SDL_GetError());
+    LF_DEBUG_LOG("SDL error: %s\n", SDL_GetError());
 done:
     sound_close(&screen.sound);
     SDL_free(screen.bytes);

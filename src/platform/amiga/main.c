@@ -1,5 +1,6 @@
 #include "platform/board_screen.h"
 #include "core/app.h"
+#include "platform/debug.h"
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <proto/intuition.h>
@@ -41,6 +42,7 @@ static void message(void *ctx, const char *msg)
 {
     (void)ctx;
     (void)msg;
+    LF_DEBUG_LOG("%s\n", msg);
 }
 
 static bool poll_event(void *ctx, LfEvent *event)
