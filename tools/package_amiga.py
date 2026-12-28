@@ -5,6 +5,7 @@ import struct
 import sys
 import wave
 from runtime_assets import SOURCE, CLIPS, pack
+from title_image import title_rgb
 
 
 def icon():
@@ -50,6 +51,7 @@ def convert(name, output):
 
 target = Path(sys.argv[1])
 pack(target / "assets", desktop=False)
+(target / "assets/title.rgb").write_bytes(title_rgb())
 for clip in CLIPS:
     convert(clip, target / "assets")
 (target / "Leuchtfehde.info").write_bytes(icon())

@@ -53,6 +53,15 @@ a writable drawer. Double-click Leuchtfehde. For a Shell launch set
 default public screen. Use a high-colour Workbench of at least 640 x 480.
 OS3 targets 68020 or newer with cybergraphics.library V40 (CyberGraphX
 or Picasso96 compatibility). OS4 uses graphics.library WritePixelArray.
+Both targets display the desktop title artwork and a progress bar while reading
+the game pack and preparing the profile and audio. The title is baked at
+225 x 360 into `assets/title.rgb` during packaging, so it appears before the
+main pack loads without expensive floating-point artwork generation on OS3.
+Fast loads keep the title visible for at least 1.1 seconds. Close or Escape
+cancels startup between loading stages.
+The startup backdrop fills the same window as the game, preserving its aspect
+ratio with centered cropping. The window is centered horizontally and vertically
+below the Workbench screen bar, using its actual outer dimensions including borders.
 Audio is optional and uses ahi.device V4, unit 0. Keep the assets drawer
 beside the tool. Saves, sound and language choices go into local/.
 
@@ -60,9 +69,12 @@ AmigaOS 3 and 4 builds disable console diagnostics by default. Add `DEBUG=1`
 to the `make` command to enable them and retain debug symbols. Launch these
 debug builds from a Shell to read their diagnostics.
 
-The Amiga renderer uses Topaz 8, simplified orbs, numeric strength, shields,
-flight markers and the game backgrounds at 192 x 256. The bonus symbols
-+, >, S and * indicate production, speed, shields and automatic fire.
+The Amiga renderer uses the desktop RGBA artwork for glowing orb rings,
+bonus symbols, shield segments, rotated drops and HUD icons. Liquid fills have
+an inexpensive animated meniscus; links show attack directions. Menus dim the
+board instead of replacing it. Topaz 8 remains the system font and backgrounds
+stay at 192 x 256. Full-screen particles and capture fireworks are omitted to
+limit CPU load on classic RTG systems. Both Amiga targets share this renderer.
 The desktop and Amiga builds share game rules, hit testing, menus and saves.
 AHI plays 24 kHz mono samples. Music restarts after focus loss and applies
 speed changes at the next loop. The host test covers data loading, software
@@ -84,4 +96,4 @@ backgrounds use lossless runs. LFA1 record kind 10 contains little-endian
 width and height followed by four-byte groups (repeat count 1..255, R, G, B).
 Each decoded pixel has alpha 255. Legacy RGBA packs remain readable.
 Amiga packages use the same selection code with smaller raw backdrops,
-omit SDL sprites and convert the supplied WAVs to big-endian AHI PCM.
+retain the orb and UI sprites and convert the supplied WAVs to big-endian AHI PCM.

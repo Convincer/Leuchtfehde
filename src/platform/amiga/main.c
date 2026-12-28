@@ -154,6 +154,87 @@ static bool load_font(void)
     return true;
 }
 
+static bool startup_frame(const uint8_t *title, int width, int height, unsigned percent)
+{
+    LfEvent event;
+    while (poll_event(NULL, &event))
+        if (event.type == LF_QUIT)
+            return false;
+    amiga_draw_title(title, width, height, percent);
+    present(width, height);
+    return true;
+}
+
+static const char *load_game(int width, int height, bool *quit)
+{
+    const char *error = NULL;
+    uint8_t *title = NULL;
+    FILE *pack = NULL;
+    uint64_t start = ticks(NULL);
+    size_t title_size;
+    *quit = false;
+    if (!startup_frame(NULL, width, height, 0))
+        goto cancelled;
+    title = SDL_LoadFile("assets/title.rgb", &title_size);
+    if (!title || title_size != LF_TITLE_BYTES) {
+        error = "Cannot read assets/title.rgb";
+        goto done;
+    }
+    if (!startup_frame(title, width, height, 5))
+        goto cancelled;
+    pack = fopen("assets/leuchtfehde.lfa", "rb");
+    long length = pack ? SDL_GetIOSize(pack) : -1;
+    if (length <= 0 || !(screen.bytes = malloc((size_t)length))) {
+        error = "Cannot read assets/leuchtfehde.lfa";
+        goto done;
+    }
+    /* Report actual bytes read, keeping window events responsive between
+       chunks without worker tasks or sharing C runtime state on OS3. */
+    size_t loaded = 0;
+    while (loaded < (size_t)length) {
+        size_t chunk = SDL_min((size_t)length - loaded, 262144u);
+        if (fread((uint8_t *)screen.bytes + loaded, 1, chunk, pack) != chunk) {
+            error = "Cannot read assets/leuchtfehde.lfa";
+            goto done;
+        }
+        loaded += chunk;
+        if (!startup_frame(title, width, height, 5 + (uint64_t)loaded * 70 / length))
+            goto cancelled;
+    }
+    if (!lf_assets_open(&screen.assets, screen.bytes, length, screen.index, 716)) {
+        error = "Invalid assets/leuchtfehde.lfa";
+        goto done;
+    }
+    if (!startup_frame(title, width, height, 80))
+        goto cancelled;
+    screen.persistent = true;
+    if (!board_finish(&screen)) {
+        error = "Cannot open local profile or levels";
+        goto done;
+    }
+    if (!startup_frame(title, width, height, 90))
+        goto cancelled;
+    sound_open(&screen.sound);
+    if (!startup_frame(title, width, height, 100))
+        goto cancelled;
+    /* Keep fast loads visible, as on desktop. Never add a delay to slow loads. */
+    while (ticks(NULL) - start < 1100000000ULL) {
+        LfEvent event;
+        while (poll_event(NULL, &event))
+            if (event.type == LF_QUIT)
+                goto cancelled;
+        Delay(1);
+    }
+    goto done;
+cancelled:
+    *quit = true;
+done:
+    if (pack)
+        fclose(pack);
+    free(title);
+    return error;
+}
+
 static const char *run_game(void)
 {
     struct Screen *workbench = LockPubScreen(NULL);
@@ -165,7 +246,9 @@ static const char *run_game(void)
         width + 20 <= workbench->Width)
         window = OpenWindowTags(NULL, WA_PubScreen, (ULONG)workbench, WA_Title,
                                 (ULONG) "Leuchtfehde", WA_Left, (workbench->Width - width) / 2,
-                                WA_Top, workbench->BarHeight + 2, WA_InnerWidth, width,
+                                WA_Top, workbench->BarHeight + 1 +
+                                            (workbench->Height - workbench->BarHeight - 1 - height) / 2,
+                                WA_InnerWidth, width,
                                 WA_InnerHeight, height, WA_Flags,
                                 WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFLG_CLOSEGADGET | WFLG_ACTIVATE |
                                     WFLG_REPORTMOUSE | WFLG_SMART_REFRESH | WFLG_RMBTRAP,
@@ -173,21 +256,24 @@ static const char *run_game(void)
                                 IDCMP_CLOSEWINDOW | IDCMP_ACTIVEWINDOW | IDCMP_INACTIVEWINDOW |
                                     IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_RAWKEY,
                                 TAG_DONE);
+    if (window) {
+        /* Intuition has now supplied the actual borders and title-bar height.
+           Center the complete outer window in the usable Workbench area. */
+        int top = workbench->BarHeight + 1;
+        int x = (workbench->Width - window->Width) / 2;
+        int y = top + (workbench->Height - top - window->Height) / 2;
+        MoveWindow(window, x - window->LeftEdge, y - window->TopEdge);
+    }
     UnlockPubScreen(NULL, workbench);
     if (!window)
         return "Need a high colour RTG Workbench (640x480 or larger)";
     pixels = malloc(width * height * 4);
     if (!pixels || !load_font())
         return "Cannot allocate display or open Topaz 8";
-    size_t asset_size;
-    screen.bytes = SDL_LoadFile("assets/leuchtfehde.lfa", &asset_size);
-    if (!screen.bytes ||
-        !lf_assets_open(&screen.assets, screen.bytes, asset_size, screen.index, 716))
-        return "Cannot read assets/leuchtfehde.lfa";
-    screen.persistent = true;
-    if (!board_finish(&screen))
-        return "Cannot open local profile or levels";
-    sound_open(&screen.sound);
+    bool quit;
+    const char *error = load_game(width, height, &quit);
+    if (error || quit)
+        return error;
     LfPlatform platform = {NULL, ticks, poll_event, message};
     LfApp app;
     lf_start(&app, &platform);

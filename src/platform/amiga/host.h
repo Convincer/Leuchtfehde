@@ -25,4 +25,7 @@ long SDL_GetIOSize(FILE *);
 void *SDL_LoadFile(const char *, size_t *);
 extern uint32_t *pixels;
 extern unsigned char glyphs[256][8];
+enum { LF_TITLE_WIDTH = 225, LF_TITLE_HEIGHT = 360,
+       LF_TITLE_BYTES = LF_TITLE_WIDTH * LF_TITLE_HEIGHT * 3 };
+void amiga_draw_title(const uint8_t *rgb, int w, int h, unsigned percent);
 #endif

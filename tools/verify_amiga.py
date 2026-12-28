@@ -13,7 +13,7 @@ def verify(path, platform):
             raise ValueError(f"ZIP CRC failed: {bad}")
         prefix = "Leuchtfehde/"
         required = {"Leuchtfehde", "Leuchtfehde.info", "ReadMe",
-                    "assets/leuchtfehde.lfa"}
+                    "assets/leuchtfehde.lfa", "assets/title.rgb"}
         required.update(f"assets/{clip}.pcm" for clip in CLIPS)
         files = {item.filename for item in archive.infolist() if not item.is_dir()}
         if files != {prefix + name for name in required}:
@@ -33,6 +33,8 @@ def verify(path, platform):
             raise ValueError("Invalid Workbench icon")
         if archive.read(prefix + "assets/leuchtfehde.lfa")[:4] != b"LFA1":
             raise ValueError("Invalid game data")
+        if archive.getinfo(prefix + "assets/title.rgb").file_size != 225 * 360 * 3:
+            raise ValueError("Invalid startup artwork")
         for clip in CLIPS:
             if archive.getinfo(prefix + f"assets/{clip}.pcm").file_size % 2:
                 raise ValueError(f"Truncated 16-bit PCM: {clip}")

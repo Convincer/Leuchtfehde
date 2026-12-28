@@ -66,14 +66,16 @@ def pack(output, desktop=True):
             if kind == 7:
                 # The UI only reads label text. Both hosts use system fonts.
                 record = record[:16+name] + bytes(4) + record[20+name:]
-        if desktop and kind == 3 and key - 3*65536 in SPRITES:
+        # Amiga backdrops are drawn directly, without full-size sprite rectangles.
+        sprites = SPRITES if desktop else SPRITES[8:]
+        if kind == 3 and key - 3*65536 in sprites:
             keep.update((key, struct.unpack_from("<I", data, start)[0]))
         records[key] = record
         pos = end
     if pos != len(data):
         raise ValueError("Trailing LFA1 bytes")
-    if desktop and any(3*65536+i not in keep for i in SPRITES):
-        raise ValueError("Missing SDL sprite")
+    if any(3*65536+i not in keep for i in (SPRITES if desktop else SPRITES[8:])):
+        raise ValueError("Missing game sprite")
     output.mkdir(parents=True, exist_ok=True)
     with (output / "leuchtfehde.lfa").open("wb") as f:
         f.write(struct.pack("<4sI", magic, len(keep)))
