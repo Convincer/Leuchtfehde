@@ -5,9 +5,11 @@ On Windows, it loads Segoe UI Bold from the Windows fonts directory.
 The font is not bundled. Menu text lives in `src/ui/menu.c`.
 
 `python tools/leuchtfehde.py` uses NumPy and Pillow to create eight nebula
-backgrounds, masks and icons, levels 1 through 50, and five synthesized
-sound effects. From level 51 onward, the game uses its runtime level
-generator. Numeric sprite keys identify resources in the renderer.
+backgrounds, masks and icons, and five synthesized sound effects. The 50
+fixed maps are read from `assets/levels.json`, preserving positions, links,
+starting units, ownership and AI difficulty. From level 51 onward, the game
+uses its runtime level generator. To update only the maps in an existing
+archive, run `python tools/levels.py assets/leuchtfehde.lfa`. Numeric sprite keys identify resources in the renderer.
 Graphics are created with formulas and drawing operations without image
 references.
 

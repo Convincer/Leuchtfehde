@@ -33,6 +33,8 @@ if(BUILD_TESTING)
     add_executable(lf_progress_tests ../tests/progress_test.c)
     target_link_libraries(lf_progress_tests PRIVATE lf_core)
     add_test(NAME progress COMMAND lf_progress_tests)
+    add_test(NAME fixed_levels COMMAND lf_progress_tests
+             "${CMAKE_CURRENT_SOURCE_DIR}/../assets/leuchtfehde.lfa")
     add_executable(lf_ai_tests ../tests/ai_test.c)
     target_link_libraries(lf_ai_tests PRIVATE lf_core)
     add_test(NAME ai COMMAND lf_ai_tests)

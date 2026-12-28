@@ -172,7 +172,7 @@ static void walk(int width, int height)
     CHECK(board_step(&screen, 30000 * LF_STEP_NS));
     fprintf(stderr, "%dx%d level 2 state %u win %d result %llu\n", window_width, window_height,
             game->state, game->won, (unsigned long long)game->result_tick);
-    CHECK(game->state == LF_ENDED && !game->won && game->result_tick == 2621);
+    CHECK(game->state == LF_ENDED && !game->won && game->result_tick == 3551);
     CHECK(last == LF_DEFEAT && previous == LF_LOSS && prior_tick == game->result_tick &&
           cue_tick == game->result_tick);
     click(UI_RETRY);
@@ -359,7 +359,7 @@ int main(int argc, char **argv)
     timing();
     window_width = 405;
     window_height = 720;
-    static const LfPoint expected[] = {{153.94f, 332.55f}, {117.34f, 311.87f}, {85.46f, 293.85f}};
+    static const LfPoint expected[] = {{156.61f, 373.09f}, {127.86f, 381.29f}, {106.01f, 387.52f}};
     for (unsigned tick = 0; tick <= 40; tick += 20) {
         /* Leave the gold rim unobscured for the raster measurement. */
         screen.drag.count = 1;

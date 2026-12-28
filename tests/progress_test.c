@@ -56,6 +56,15 @@ static int packed(const char *path)
     for (unsigned id = 1; id <= 50; ++id) {
         CHECK(!lf_select(&p,&g,assets,id+1,false,10));
         CHECK(lf_select(&p,&g,assets,id,false,10));
+        if (id >= 3 && id <= 5) {
+            const unsigned nodes[] = {4, 7, 7};
+            const unsigned links[] = {4, 6, 13};
+            unsigned arcs = 0;
+            CHECK(g.initial.count == nodes[id-3]);
+            for (unsigned i = 0; i < g.initial.count; ++i)
+                arcs += g.initial.sites[i].count;
+            CHECK(arcs == 2*links[id-3] && g.initial.difficulty == 0);
+        }
         bool can = lf_has_dual(&g.initial);
         CHECK(lf_select(&p,&g,assets,id,true,10) == can);
         if (can) ++dual;

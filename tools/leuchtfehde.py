@@ -5,6 +5,7 @@ from struct import pack
 import wave
 import numpy as np
 from PIL import Image, ImageDraw
+from levels import fixed_levels
 
 out = Path(__file__).resolve().parents[1] / 'assets'
 out.mkdir(exist_ok=True)
@@ -145,65 +146,7 @@ cue('defeat',[(0,392,45),(.16,311,25),(.35,196,40),(.355,147,10)],.24)
 
 
 
-def stage(n):
-    rng = np.random.default_rng(907*n)
-    if n == 1:
-        points = [(1.38,.22),(-1.38,-.22)]
-        owners = {1:1,0:2}
-    elif n == 2:
-        points = [(-1.12,-1.62),(.56,-.1),(-.38,1.98)]
-        owners = {0:1,2:2}
-    else:
-        cols = min(5,2+n//10)
-        rows = 2+(n//3)%3+n//19
-        points = [((a-(cols-1)/2)*1.95+.38*(b%2)+rng.uniform(-.16,.16),
-                   (b-(rows-1)/2)*1.86+rng.uniform(-.14,.14))
-                  for b in range(rows) for a in range(cols)]
-        owners = {0:1,len(points)-1:2}
-        if n>=14 and n%3:
-            owners[cols-1]=3
-        if n>=28 and n%3==2:
-            owners[len(points)-cols]=4
-    links = [set() for _ in points]
-
-    def connect(a,b):
-        links[a].add(b)
-        links[b].add(a)
-
-    if n<3:
-        for i in range(len(points)-1):
-            connect(i,i+1)
-    else:
-        for i in range(len(points)):
-            if i>=cols:
-                connect(i,i-cols)
-            if i%cols:
-                if i<cols or rng.random()<.78:
-                    connect(i,i-1)
-                if i>=cols and rng.random()<.58:
-                    connect(i-cols,i-1) if (i//cols)%2 else connect(i-cols-1,i)
-    extra = {}
-    if n>=3:
-        for i,owner in owners.items():
-            free = links[i]-owners.keys()-extra.keys()
-            if free:
-                extra[min(free)]=owner
-        if len(extra)!=len(owners):
-            extra.clear()
-    nodes, edges = bytearray(), []
-    for i,(x,y) in enumerate(points):
-        player = owners.get(i,0)
-        units = (7 if player==1 else 1) if n<=2 else (4 if player else rng.integers(1,5))
-        bonus = 1+(i+n)%4 if not player and n>=4 and (i+n)%3==0 else 0
-        nodes.extend(pack('<Iff6I',i+1,x,y,units,player,0,bonus,len(edges),len(links[i])))
-        edges.extend(sorted(j+1 for j in links[i]))
-    header = pack('<II4f4I',n,min(4,n//10),0,0,-10,5,len(points),len(edges),len(extra),bool(extra))
-    records[n] = 1, header+nodes+pack('<%dI'%len(edges),*edges)+b''.join(
-        pack('<II',i+1,p) for i,p in extra.items())
-
-
-for level in range(1,51):
-    stage(level)
+records.update(fixed_levels())
 
 with (out/'leuchtfehde.lfa').open('wb') as f:
     f.write(pack('<4sI',b'LFA1',len(records)))
