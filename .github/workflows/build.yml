@@ -26,7 +26,7 @@ jobs:
             os: AmigaOS4
             image: ghcr.io/convincer/amiga-compiler-os4:latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Test Amiga renderer and persistence
         if: matrix.target == 'amigaos3'
         run: >-
@@ -35,7 +35,7 @@ jobs:
       - name: Build and verify Amiga package
         run: |
           docker run --rm -v "$PWD:/work" -w /work "${{ matrix.image }}" make -C src "${{ matrix.target }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Leuchtfehde-${{ matrix.os }}
           path: build/dist/${{ matrix.os }}/*.zip
@@ -53,7 +53,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Check game data
         run: |
           for file in assets/{leuchtfehde.lfa,pulse.wav,gain.wav,loss.wav,victory.wav,defeat.wav,click.wav}; do
@@ -122,7 +122,7 @@ jobs:
             patchelf --set-rpath '$ORIGIN' "$exe"
           fi
           tar -czf "out/Leuchtfehde-$RUNNER_OS-$RUNNER_ARCH.tar.gz" Leuchtfehde
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Leuchtfehde-${{ runner.os }}
           path: out/
