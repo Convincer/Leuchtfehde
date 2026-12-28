@@ -43,7 +43,7 @@ typedef struct {
     LfPlanner players[LF_MAX_PLAYER + 1];
     unsigned distance[LF_MAX_NODES], difficulty;
     uint32_t random, retries; /* Initialize before playback, including saved retries. */
-    bool limited;             /* M22 disallows dropping more than one tier. */
+    bool limited;             /* Cap retry-based difficulty reduction at one tier. */
 } LfAi;
 
 typedef struct {
@@ -74,6 +74,6 @@ bool lf_advance(LfGame *game, LfTape *tape, uint64_t active_ns);
 bool lf_record(LfGame *game, LfTape *tape, LfOrder order);
 void lf_drag_visit(LfDrag *drag, const LfGame *game, float x, float y, bool down);
 bool lf_release(LfDrag *drag, LfGame *game, LfTape *tape, float x, float y);
-/* One M963 update, also exposed for irregular deadline probes. */
+/* Check production, launch and shield deadlines once, without catching up missed intervals. */
 void lf_station_update(LfGame *game, unsigned index);
 #endif

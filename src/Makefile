@@ -16,6 +16,7 @@ amigaos3 amigaos4:
 	$(CC) $(FLAGS) $(ARCH) $(GAME) -o $(OUT)/Leuchtfehde/Leuchtfehde -lm $(LIBS) -s
 	python3 ../tools/package_amiga.py $(OUT)/Leuchtfehde
 	cd $(OUT) && zip -q -FS -r Leuchtfehde-$(OS).zip Leuchtfehde/Leuchtfehde* Leuchtfehde/assets Leuchtfehde/ReadMe
+	python3 ../tools/verify_amiga.py $(OUT)/Leuchtfehde-$(OS).zip $(OS)
 test-amiga:
 	mkdir -p ../build/amiga-test
 	python3 ../tools/package_amiga.py ../build/amiga-test

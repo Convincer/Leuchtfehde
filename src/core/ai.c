@@ -5,7 +5,7 @@ typedef struct {
     unsigned interval_us, idle_rounds, skip_percent;
 } Policy;
 
-/* M14 and M15, indexed by effective difficulty. */
+/* Planning intervals, idle rounds and skip rates, indexed by effective difficulty. */
 static const Policy policies[] = {
     {15000000, 6, 30}, {11000000, 4, 20}, {10000000, 2, 15}, {5000000, 2, 0}, {2500000, 1, 0}};
 
@@ -26,7 +26,7 @@ void lf_ai_reset(LfGame *game)
         ai->distance[i] = LF_NONE;
 }
 
-/* M37/38 assign once in acquisition order. The last known friendly
+/* Assign distances once per update in acquisition order. The last known friendly
    neighbour wins during propagation, even if an earlier one was closer. */
 static void update_distances(LfGame *game, LfPlanner *planner)
 {
@@ -97,7 +97,7 @@ static unsigned choose_target(LfGame *game, LfPlanner *planner, const LfSite *si
     }
     if (!count)
         return closest_ally;
-    /* M35/46 prefer unowned neighbours for the first successful attack. */
+    /* Prefer unowned neighbours while planning the opening orders. */
     if (planner->first && neutral_count) {
         unsigned kept = 0;
         for (unsigned k = 0; k < count; ++k)
@@ -145,7 +145,8 @@ void lf_ai_start(LfGame *game)
             continue;
         planner->first = true;
         update_distances(game, planner);
-        lf_random_below(&game->ai.random, 1000001); /* M29 draws before M39 replaces the delay. */
+        /* Preserve the random sequence by consuming the unused initial delay draw. */
+        lf_random_below(&game->ai.random, 1000001);
         plan_orders(game, planner);
     }
 }

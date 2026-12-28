@@ -10,7 +10,7 @@ typedef struct {
     float scale;
 } LfView;
 
-/* Top-left window units, Y up on the board. Zoom out by 6 for M400 entry. */
+/* Top-left window units, Y up on the board. An extra of 6 fits the paused/results view. */
 bool lf_fit(LfView *view, const LfBoard *board, int width, int height, float extra);
 LfPoint lf_project(LfView camera, LfPoint point);
 LfPoint lf_unproject(LfView camera, LfPoint point);

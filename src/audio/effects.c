@@ -1,7 +1,7 @@
 #include "audio/effects.h"
 #include <math.h>
 
-/* Playlist M7/M9: truncate fifths of the interval from 1x to 3x. */
+/* Raise pitch in 0.1 steps from 1.0 at 1x speed to 1.5 at 3x speed. */
 float lf_pitch(unsigned speed)
 {
     return speed <= 4 ? 1.f : 1.f + .1f * ((speed - 4) * 5 / 8);
@@ -30,8 +30,7 @@ void lf_transition(LfEffects *fx, uint64_t ns, unsigned state, unsigned panel)
                  ? (ns - fx->result_tick * LF_STEP_NS) * 1e-9f
                  : 0;
     }
-    /* Continuous fit to the recorded camera at 6.83 and 11.67 seconds.
-       The orthographic size changes faster on the way out. */
+    /* Ease the camera to its target over half a second, faster on the way out. */
     fx->zoom_time += dt;
     float t = fx->zoom_time;
     float rate = target > fx->zoom_start ? 33.f : 28.f;

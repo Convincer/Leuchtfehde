@@ -54,7 +54,7 @@ void sound_update(Sound *sound, unsigned mode, unsigned speed, unsigned state, b
             SDL_ClearAudioStream(sound->clips[i].stream);
     sound->mode = mode;
     Clip *music = &sound->clips[LF_MUSIC - LF_DEFEAT];
-    /* M815: master -6 dB outside play, background -5 dB at results. */
+    /* Master -6 dB outside play, background -5 dB at results. */
     float master = state == LF_PLAYING ? 1.f : .501187f;
     float background = state == LF_ENDED ? .562341f : 1.f;
     SDL_SetAudioDeviceGain(sound->device, mode == LF_SOUND_OFF ? 0 : master);

@@ -17,7 +17,9 @@ use a separate directory such as `build/core`.
 
 Push to `main` or run **Build Leuchtfehde** manually. The checkout must
 include the game data in `assets/`. Extract the downloaded artifact and
-the archive inside it. Windows includes the required DLLs. On Linux,
+the archive inside it. The workflow also cross-compiles AmigaOS 3 and 4,
+tests the Amiga renderer and profile persistence, and checks both ZIPs.
+Windows includes the required DLLs. On Linux,
 install FreeType and DejaVu Sans Bold. On macOS, install the Homebrew
 dependencies with `brew install sdl3 freetype`. On both Unix platforms,
 change into the extracted Leuchtfehde directory and run `./Leuchtfehde`.
@@ -36,6 +38,8 @@ in Linux container mode. Each target builds the executable and the complete ZIP.
 docker run --rm -v "${PWD}:/work" -w /work ghcr.io/convincer/amiga-compiler-classic:latest make -C src amigaos3
 docker run --rm -v "${PWD}:/work" -w /work ghcr.io/convincer/amiga-compiler-os4:latest make -C src amigaos4
 docker run --rm -v "${PWD}:/work" -w /work ghcr.io/convincer/amiga-compiler-classic:latest make -C src test-amiga
+python tools/verify_amiga.py build/dist/AmigaOS3/Leuchtfehde-AmigaOS3.zip AmigaOS3
+python tools/verify_amiga.py build/dist/AmigaOS4/Leuchtfehde-AmigaOS4.zip AmigaOS4
 ```
 
 Extract the archive in `build/dist/AmigaOS3` or `build/dist/AmigaOS4` into
@@ -53,7 +57,9 @@ flight markers and the game backgrounds at 192 x 256. The bonus symbols
 The desktop and Amiga builds share game rules, hit testing, menus and saves.
 AHI plays 24 kHz mono samples. Music restarts after focus loss and applies
 speed changes at the next loop. The host test covers data loading, software
-rendering, menu input and preference I/O. It cannot verify Intuition, RTG
+rendering, menu input, profile replacement, corrupt-profile recovery and
+preference I/O. Archive verification checks executable architecture, required
+files and ZIP integrity. These checks cannot verify Intuition, RTG
 drivers, Workbench startup, stack usage, AHI or actual device performance.
 
 For target verification launch from the icon and from another Shell drawer,

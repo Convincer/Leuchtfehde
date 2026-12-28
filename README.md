@@ -1,16 +1,31 @@
 # Leuchtfehde
 
-A strategy game about glowing orbs, connections and conquest.
-The current version supports SDL3 on Windows, Linux and macOS, as well as
-Workbench with RTG on AmigaOS 3 and 4.
+<p align="center">
+  <img src="docs/logo.png" alt="Leuchtfehde title screen logo" width="326">
+</p>
 
-- [Building and testing](docs/build.md)
-- [Code guide](docs/code.md)
-- [Graphics and audio](docs/leuchtfehde-assets.md)
+Leuchtfehde is a real-time strategy game about glowing orbs, connections and
+conquest. Build up your strength, send it across the network and capture
+every enemy orb to win.
 
-Source code lives in `src/`, tests in `tests/`, and the game's own data in
-`assets/`. `tools/leuchtfehde.py` generates graphics, levels and short sound
-effects. It preserves the instrumental track in `assets/pulse.wav`.
+## The game
 
-Project identifiers use `Lf`, `LF_` and `lf_`. The data archive uses the
-`LFA1` signature and `.lfa` extension. Save files use `LFP1` and `.lfp`.
+Your orbs produce reinforcements over time. Drag from one of your orbs to a
+connected orb to send a stream of reinforcements: strengthen your own
+positions or overwhelm an opponent. Click the source orb to stop sending.
+Choosing when to attack and which connections to defend is the key to victory.
+
+Play through the campaign or start a random game against computer opponents.
+Bonus orbs add faster production, faster outgoing drops, protective shields
+and automatic fire. You can adjust the game speed and choose English or German
+menus.
+
+## Available versions
+
+Leuchtfehde is available for **Windows**, **Linux**, **macOS**, **AmigaOS 3**
+and **AmigaOS 4**. The AmigaOS editions run in a Workbench window on an RTG
+screen. All versions share the same game rules and modes.
+
+## Acknowledgements
+
+This port was made possible by [Alinea Computer](https://www.alinea-computer.de/), who provided both hardware and software for its development.

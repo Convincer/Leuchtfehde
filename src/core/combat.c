@@ -7,8 +7,8 @@ static unsigned active_bonus(const LfGame *game, const LfSite *site)
     return game->bonuses && site->bonus <= LF_UNSTABLE ? site->bonus : 0;
 }
 
-/* Speed is measured in quarters. Deadlines also scale inversely with speed,
-   even though the simulation clock already runs faster (M972/973/899). */
+/* Speed is measured in quarters. Station intervals shrink as speed increases,
+   in addition to the faster simulation clock in game.c. */
 static uint64_t deadline_us(const LfGame *game, unsigned ms)
 {
     return game->elapsed_us + ms * 4000u / game->speed;

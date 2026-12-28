@@ -243,8 +243,8 @@ static void walk(int width, int height)
     }
 }
 
-/* Compare normalized node centers with the 210-pixel-wide reference
-   samples, allowing for the 30 Hz recording and integer measurements. */
+/* Check camera timing at several frame rates using normalized node centers
+   in a 210-pixel-wide view, with tolerance for frame and pixel rounding. */
 static void timing(void)
 {
     const unsigned rates[] = {30, 60, 144};

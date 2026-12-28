@@ -40,3 +40,19 @@ Reproducible matches depend on command order, neighbour lists and random
 sequences. The level generator and AI use [the same calculation](../src/core/random.h)
 with separate state. Consuming one additional random number can change all
 subsequent results.
+
+## Game speed
+
+Speed is stored in quarter units: `4` means 1x, and the default `6` means
+1.5x. Each active 10 ms tick advances the simulation clock by
+`2500 * speed` microseconds. AI planning uses this clock, while flight
+movement scales its distance per tick directly with speed.
+
+Station production, launches and shield regeneration also divide their
+intervals by `speed / 4` in [combat.c](../src/core/combat.c). Combined with
+the faster clock, this makes their frequency approximately proportional
+to the square of the speed multiplier. Each station checks its deadlines
+once per tick and performs at most one action of each type, so tick
+rounding and missed intervals limit the actual rate. Changing speed
+leaves existing deadlines in place; newly scheduled intervals use the
+new speed.

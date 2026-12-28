@@ -181,7 +181,7 @@ static bool draw_site(void *ctx, LfPoint p, float scale, const LfSite *site)
 
 static bool draw_background(BoardScreen *screen, int w, int h)
 {
-    /* Closest available palette for each recorded stage. */
+    /* Fixed background palette for the opening levels, then cycle through all eight. */
     static const unsigned palette[] = {4, 7, 5, 3, 5, 0, 2, 6, 1, 0, 1, 7, 2, 3, 6, 7, 1, 0};
     unsigned id = screen->progress.level - 1;
     SDL_Texture *bg = screen->background[id < SDL_arraysize(palette) ? palette[id] : id % 8];
@@ -205,8 +205,7 @@ static bool draw_background(BoardScreen *screen, int w, int h)
     return true;
 }
 
-/* Thin tapered tails disappear before the round tips. The reference
-   shows ten separate drops, including on the zoomed-out board. */
+/* Ten separate drops with thin tapered tails that disappear before the round tips. */
 static bool burst(BoardScreen *screen, LfPoint p, float scale, unsigned player, float age,
                    unsigned seed, bool victory)
 {

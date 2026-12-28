@@ -5,7 +5,7 @@ LfProgress lf_new_progress(uint32_t seed)
     return (LfProgress){.level = 1, .unlocked = 1, .seed = seed, .speed = LF_DEFAULT_SPEED};
 }
 
-/* M536, M622, M631 count primary owned nodes, not distinct owners. */
+/* Dual starts require equal nonzero counts of primary owned sites and additional sites. */
 bool lf_has_dual(const LfBoard *board)
 {
     unsigned starts = 0, extra = 0;

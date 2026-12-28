@@ -7,7 +7,7 @@ static float distance_squared(const LfSite *from, const LfSite *to)
     return dx * dx + dy * dy;
 }
 
-/* Staggered rows and corner omissions from M642–645. */
+/* Place staggered rows, omitting selected edge and corner sites. */
 static void place_grid(LfBoard *board, unsigned size)
 {
     unsigned width = 3 + 2 * size, last_row = size ? 6 + 2 * size : 4;
@@ -26,7 +26,7 @@ static void place_grid(LfBoard *board, unsigned size)
     }
 }
 
-/* Approximate M647 with separated points on a fine lattice. */
+/* Sample points on a fine lattice with a minimum spacing of 1.5 board units. */
 static void scatter_sites(LfBoard *board, unsigned size, uint32_t *rng)
 {
     unsigned target_count = size == 0 ? 9 : size == 1 ? 15 : 29;

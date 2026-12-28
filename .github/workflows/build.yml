@@ -13,6 +13,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  amiga:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: amigaos3
+            os: AmigaOS3
+            image: ghcr.io/convincer/amiga-compiler-classic:latest
+          - target: amigaos4
+            os: AmigaOS4
+            image: ghcr.io/convincer/amiga-compiler-os4:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test Amiga renderer and persistence
+        if: matrix.target == 'amigaos3'
+        run: >-
+          docker run --rm -v "$PWD:/work" -w /work
+          "${{ matrix.image }}" make -C src test-amiga
+      - name: Build and verify Amiga package
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work "${{ matrix.image }}" make -C src "${{ matrix.target }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Leuchtfehde-${{ matrix.os }}
+          path: build/dist/${{ matrix.os }}/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
   build:
     strategy:
       fail-fast: false
@@ -87,6 +117,8 @@ jobs:
             exe=Leuchtfehde/Leuchtfehde
             sdl=$(ldd "$exe" | awk '/libSDL3.so.0 =>/ {print $3}')
             cp -L "$sdl" Leuchtfehde/libSDL3.so.0
+            # Keep the loader token literal for resolution beside the executable.
+            # shellcheck disable=SC2016
             patchelf --set-rpath '$ORIGIN' "$exe"
           fi
           tar -czf "out/Leuchtfehde-$RUNNER_OS-$RUNNER_ARCH.tar.gz" Leuchtfehde
