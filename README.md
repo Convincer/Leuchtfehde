@@ -22,7 +22,7 @@ menus.
 
 ## Available versions
 
-Leuchtfehde is available for **Windows**, **Linux**, **macOS**, **AmigaOS 3**
+Leuchtfehde is available for **Windows**, **Linux**, **AmigaOS 3**
 and **AmigaOS 4**. The AmigaOS editions run in a Workbench window on an RTG
 screen. All versions share the same game rules and modes.
 

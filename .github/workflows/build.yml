@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-24.04, macos-latest]
+        os: [windows-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -85,8 +85,6 @@ jobs:
         with:
           version: 3.2.10
           install-linux-dependencies: true
-      - if: runner.os == 'macOS'
-        run: brew install sdl3 freetype ninja
 
       - name: Build and test
         env:
@@ -107,20 +105,18 @@ jobs:
           python tools/package_windows.py
           mkdir out
           cp build/dist/Windows/*.zip out/
-      - name: Package Linux and macOS
-        if: runner.os != 'Windows'
+      - name: Package Linux
+        if: runner.os == 'Linux'
         run: |
           mkdir -p out Leuchtfehde/local
           cp "build/work/$RUNNER_OS/Leuchtfehde" Leuchtfehde/
           python3 tools/runtime_assets.py Leuchtfehde/assets
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            exe=Leuchtfehde/Leuchtfehde
-            sdl=$(ldd "$exe" | awk '/libSDL3.so.0 =>/ {print $3}')
-            cp -L "$sdl" Leuchtfehde/libSDL3.so.0
-            # Keep the loader token literal for resolution beside the executable.
-            # shellcheck disable=SC2016
-            patchelf --set-rpath '$ORIGIN' "$exe"
-          fi
+          exe=Leuchtfehde/Leuchtfehde
+          sdl=$(ldd "$exe" | awk '/libSDL3.so.0 =>/ {print $3}')
+          cp -L "$sdl" Leuchtfehde/libSDL3.so.0
+          # Keep the loader token literal for resolution beside the executable.
+          # shellcheck disable=SC2016
+          patchelf --set-rpath '$ORIGIN' "$exe"
           tar -czf "out/Leuchtfehde-$RUNNER_OS-$RUNNER_ARCH.tar.gz" Leuchtfehde
       - uses: actions/upload-artifact@v6
         with:

@@ -20,7 +20,7 @@ jobs:
             const actions = github.rest.actions
             const repo = context.repo
             const workflow = context.payload.workflow_run.workflow_id
-            const names = ['Leuchtfehde-Windows', 'Leuchtfehde-Linux', 'Leuchtfehde-macOS',
+            const names = ['Leuchtfehde-Windows', 'Leuchtfehde-Linux',
                            'Leuchtfehde-AmigaOS3', 'Leuchtfehde-AmigaOS4']
             const artifacts = await github.paginate(actions.listArtifactsForRepo, {
               ...repo, per_page: 100
