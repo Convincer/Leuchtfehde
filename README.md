@@ -12,7 +12,9 @@ every enemy orb to win.
 
 Your orbs produce reinforcements over time. Drag from one of your orbs to a
 connected orb to send a stream of reinforcements: strengthen your own
-positions or overwhelm an opponent. Click the source orb to stop sending.
+positions or overwhelm an opponent. Drag back between two of your own orbs
+to reverse the stream. Ships already in flight continue to their original
+destination. Click the source orb to stop sending.
 Choosing when to attack and which connections to defend is the key to victory.
 
 Play through the campaign or start a random game against computer opponents.

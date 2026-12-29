@@ -43,6 +43,27 @@ static void commands(void)
     assert(g.stations[0].target == LF_NONE);
 }
 
+static void reverse_orders(void)
+{
+    reset();
+    LfDrag d = {0};
+    lf_drag_visit(&d, &g, 0, 0, true);
+    assert(lf_release(&d, &g, &tape, 2, 0));
+    g.board.sites[0].units = 1;
+    g.elapsed_us = g.stations[0].send + 1;
+    lf_station_update(&g, 0);
+    assert(g.flying == 1 && g.flights[0].target == 1);
+
+    lf_drag_visit(&d, &g, 2, 0, true);
+    assert(lf_release(&d, &g, &tape, 0, 0));
+    assert(g.stations[0].target == LF_NONE && g.stations[1].target == 0);
+    assert(g.flying == 1 && g.flights[0].target == 1);
+
+    assert(g.stations[2].target == 1);
+    assert(lf_record(&g, &tape, (LfOrder){g.tick, 1, 1, 2}));
+    assert(g.stations[1].target == 2 && g.stations[2].target == 1);
+}
+
 static void drag_radius(void)
 {
     reset();
@@ -247,6 +268,7 @@ static void replay(LfBoard board)
 int main(int argc, char **argv)
 {
     commands();
+    reverse_orders();
     drag_radius();
     variants();
     bonuses();

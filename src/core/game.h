@@ -72,6 +72,8 @@ typedef void (*LfImpact)(void *, const LfGame *, const LfFlight *, unsigned prev
 bool lf_observe(LfGame *game, LfTape *tape, uint64_t active_ns, LfImpact impact, void *context);
 bool lf_advance(LfGame *game, LfTape *tape, uint64_t active_ns);
 bool lf_record(LfGame *game, LfTape *tape, LfOrder order);
+/* Apply a validated destination or LF_NONE for a player or AI station. */
+void lf_set_target(LfGame *game, unsigned from, unsigned to);
 void lf_drag_visit(LfDrag *drag, const LfGame *game, float x, float y, bool down);
 bool lf_release(LfDrag *drag, LfGame *game, LfTape *tape, float x, float y);
 /* Check production, launch and shield deadlines once, without catching up missed intervals. */

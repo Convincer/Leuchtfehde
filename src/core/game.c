@@ -70,6 +70,14 @@ static bool apply_control(LfGame *game, unsigned command, unsigned value)
     }
 }
 
+void lf_set_target(LfGame *game, unsigned from, unsigned to)
+{
+    if (to != LF_NONE && game->board.sites[from].player == game->board.sites[to].player &&
+        game->stations[to].target == from)
+        game->stations[to].target = LF_NONE;
+    game->stations[from].target = to;
+}
+
 static bool apply_order(LfGame *game, LfOrder order)
 {
     LfBoard *board = &game->board;
@@ -92,7 +100,7 @@ static bool apply_order(LfGame *game, LfOrder order)
         }
         lf_ai_start(game);
     }
-    game->stations[order.from].target = order.to;
+    lf_set_target(game, order.from, order.to);
     return true;
 }
 

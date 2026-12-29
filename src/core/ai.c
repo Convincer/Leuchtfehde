@@ -125,7 +125,7 @@ static void plan_orders(LfGame *game, LfPlanner *planner)
         unsigned i = planner->sites[k];
         if (!planner->first && lf_random_below(&ai->random, 100) < policy.skip_percent)
             continue;
-        game->stations[i].target = choose_target(game, planner, &game->board.sites[i]);
+        lf_set_target(game, i, choose_target(game, planner, &game->board.sites[i]));
     }
 }
 
