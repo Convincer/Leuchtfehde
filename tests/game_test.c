@@ -43,6 +43,22 @@ static void commands(void)
     assert(g.stations[0].target == LF_NONE);
 }
 
+static void drag_radius(void)
+{
+    reset();
+    LfDrag d = {0};
+    lf_drag_visit(&d, &g, 0, .7f, true);
+    lf_drag_visit(&d, &g, 2, -.7f, false);
+    assert(d.count == 2);
+    assert(lf_release(&d, &g, &tape, 4.5f, .5f));
+    assert(g.stations[0].target == 1 && g.stations[1].target == 2);
+
+    lf_drag_visit(&d, &g, 0, 0, true);
+    lf_drag_visit(&d, &g, 2, 0, false);
+    assert(!lf_release(&d, &g, &tape, 2, .8f));
+    assert(tape.count == 2);
+}
+
 static void timers(void)
 {
     reset();
@@ -231,6 +247,7 @@ static void replay(LfBoard board)
 int main(int argc, char **argv)
 {
     commands();
+    drag_radius();
     variants();
     bonuses();
     controls();

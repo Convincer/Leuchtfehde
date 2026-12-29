@@ -2,7 +2,9 @@
 
 static unsigned site_at(const LfBoard *board, float x, float y)
 {
-    float closest_squared = .5f * .5f;
+    /* Half the minimum spacing between sites on generated boards. */
+    const float radius = .75f;
+    float closest_squared = radius * radius;
     unsigned closest = LF_NONE;
     for (unsigned i = 0; i < board->count; ++i) {
         const LfSite *site = &board->sites[i];
