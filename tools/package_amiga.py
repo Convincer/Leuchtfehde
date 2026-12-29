@@ -62,5 +62,6 @@ OS3: 68020+, CyberGraphX API V40. OS4: graphics.library V54.
 Use a 16/24/32 bit Workbench, 640x480 or larger. AHI unit 0 optional.
 Drag from your yellow orb to a neighbour. Click the source to stop.
 Space: start/pause. R: restart. B: bonuses. M: mode. Esc: quit.
+To quit, choose Leuchtfehde > Beenden or press Right Amiga + Q.
 Click the dots or level number for settings and help.
 """, encoding="ascii")

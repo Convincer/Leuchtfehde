@@ -5,18 +5,44 @@
 #include <proto/dos.h>
 #include <proto/intuition.h>
 #include <proto/graphics.h>
+#include <proto/gadtools.h>
+#include <libraries/gadtools.h>
 #include <graphics/text.h>
 #include <intuition/screens.h>
 
 static BoardScreen screen;
 static struct Window *window;
+static struct Menu *menus;
 #ifdef __amigaos4__
 #define CurrentDir SetCurrentDir
 static const char stack[] __attribute__((used)) = "$STACK:131072";
 #else
 unsigned long __stack = 131072;
 static struct Library *cybergraphics;
+struct Library *GadToolsBase;
 #endif
+
+static bool install_menu(void)
+{
+    static struct NewMenu items[] = {
+        {NM_TITLE, (STRPTR)"Leuchtfehde", NULL, 0, 0, NULL},
+        {NM_ITEM, (STRPTR)"Beenden", (STRPTR)"Q", 0, 0, NULL},
+        {NM_END, NULL, NULL, 0, 0, NULL}
+    };
+#ifndef __amigaos4__
+    GadToolsBase = OpenLibrary((STRPTR)"gadtools.library", 39);
+    if (!GadToolsBase)
+        return false;
+#endif
+    APTR visual = GetVisualInfoA(window->WScreen, NULL);
+    if (!visual)
+        return false;
+    struct TagItem layout[] = {{GTMN_NewLookMenus, TRUE}, {TAG_DONE, 0}};
+    menus = CreateMenusA(items, NULL);
+    bool ready = menus && LayoutMenusA(menus, visual, layout) && SetMenuStrip(window, menus);
+    FreeVisualInfo(visual);
+    return ready;
+}
 
 bool SDL_CreateDirectory(const char *path)
 {
@@ -56,6 +82,10 @@ static bool poll_event(void *ctx, LfEvent *event)
             y = message_data->MouseY - window->BorderTop;
         ReplyMsg((struct Message *)message_data);
         switch (type) {
+        case IDCMP_MENUPICK:
+            if (key != FULLMENUNUM(0, 0, NOSUB))
+                continue;
+            /* fall through */
         case IDCMP_CLOSEWINDOW:
             event->type = LF_QUIT;
             return true;
@@ -251,10 +281,12 @@ static const char *run_game(void)
                                 WA_InnerWidth, width,
                                 WA_InnerHeight, height, WA_Flags,
                                 WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFLG_CLOSEGADGET | WFLG_ACTIVATE |
-                                    WFLG_REPORTMOUSE | WFLG_SMART_REFRESH | WFLG_RMBTRAP,
+                                    WFLG_REPORTMOUSE | WFLG_SMART_REFRESH,
+                                WA_NewLookMenus, TRUE,
                                 WA_IDCMP,
                                 IDCMP_CLOSEWINDOW | IDCMP_ACTIVEWINDOW | IDCMP_INACTIVEWINDOW |
-                                    IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_RAWKEY,
+                                    IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_RAWKEY |
+                                    IDCMP_MENUPICK,
                                 TAG_DONE);
     if (window) {
         /* Intuition has now supplied the actual borders and title-bar height.
@@ -267,6 +299,8 @@ static const char *run_game(void)
     UnlockPubScreen(NULL, workbench);
     if (!window)
         return "Need a high colour RTG Workbench (640x480 or larger)";
+    if (!install_menu())
+        return "Cannot create Workbench menu";
     pixels = malloc(width * height * 4);
     if (!pixels || !load_font())
         return "Cannot allocate display or open Topaz 8";
@@ -316,11 +350,17 @@ int main(void)
     if (!error)
         error = run_game();
     sound_close(&screen.sound);
+    if (menus) {
+        ClearMenuStrip(window);
+        FreeMenus(menus);
+    }
     if (window)
         CloseWindow(window);
     free(pixels);
     free(screen.bytes);
 #ifndef __amigaos4__
+    if (GadToolsBase)
+        CloseLibrary(GadToolsBase);
     if (cybergraphics)
         CloseLibrary(cybergraphics);
 #endif
